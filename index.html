@@ -223,6 +223,26 @@ body.answering { padding-bottom:12px !important; }
   body.answering .mobile-tab-bar, body.answering .site-header { display:none !important; }
   body { padding: 12px; padding-bottom: 160px; }
 }
+
+/* 保存中：8つの黒いドットが順番にふくらむアニメーション */
+.save-loading-indicator {
+  width: 58px; height: 58px; position: relative; display: inline-block;
+  vertical-align: middle; margin: 2px 0 4px;
+}
+.save-loading-indicator .save-dot {
+  position: absolute; left: 50%; top: 50%; width: 9px; height: 9px;
+  margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: #000;
+  transform: rotate(var(--angle)) translateY(-24px) scale(.72);
+  transform-origin: center; animation: saveDotPulse 1.05s ease-in-out infinite;
+  animation-delay: var(--delay);
+}
+@keyframes saveDotPulse {
+  0%, 100% { transform: rotate(var(--angle)) translateY(-24px) scale(.72); opacity: .62; }
+  50% { transform: rotate(var(--angle)) translateY(-24px) scale(1.75); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .save-loading-indicator .save-dot { animation: none; opacity: 1; transform: rotate(var(--angle)) translateY(-24px) scale(1); }
+}
 </style>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -1476,10 +1496,23 @@ function saveStatus(text) {
   if(!el) {
     el=document.createElement('div');
     el.id='save-status';
+    el.setAttribute('role','status');
     el.style.cssText='display:flex;align-items:center;gap:7px;font-size:.8rem;padding:6px 0;color:var(--t);min-height:28px';
     const title=document.getElementById('quiz-title-input');
     if(title) title.after(el);
   }
+
+  const saving = text === '保存中…' || text === '保存中...' || text === '変更を保存中…' || text === '変更を保存中...';
+  if(saving) {
+    const delays = [0, .13, .26, .39, .52, .65, .78, .91];
+    el.setAttribute('aria-label','保存中');
+    el.innerHTML = '<span class="save-loading-indicator" role="img" aria-label="保存中">' +
+      delays.map((delay, index) => `<span class="save-dot" style="--angle:${index * 45}deg;--delay:${delay}s"></span>`).join('') +
+      '</span>';
+    return;
+  }
+
+  el.removeAttribute('aria-label');
   const saved = text === '保存済み';
   const unchanged = text === '未変更';
   const icon = saved ? 'cloud.png' : 'none-cloud.png';
